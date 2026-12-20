@@ -305,6 +305,22 @@ func _run():
 		saynn("After some time, she opens her eyes.. and feels a rush of embarrassment wash over her as she realizes what happened. She quickly slips out of bed and dashes away, towards her cell, leaving you with a wide grin.")
 
 		addButton("Continue", "That was so cute", "endthescene")
+	if(state == "pullrequest"):
+		addCharacter("rahi")
+		playAnimation(StageScene.Grope, "pat", {npc="rahi", bodyState={naked=true}})
+		saynn("The night passes uneventfully.")
+
+		saynn("You wake up to the sound of.. tapping? Rahi is in the corner of your cell, fully clothed, staring intently at a datapad. Who knows where she got one of those..")
+
+		saynn("She notices you waking, stashes the datapad away, and rises to meet you.")
+
+		saynn("[say=rahi]I merged your pull request.[/say]")
+
+		saynn("You have no idea what she is talking about, but you're still waking up. You nod slowly. She approaches you with a paw outstretched.")
+
+		saynn("[say=rahi]Thankies..[/say]")
+
+		addButton("Continue", "AAAAAAAAAAAAAAAAAAAA", "endthescene")
 	if(state == "walkies"):
 		playAnimation(StageScene.Duo, "stand", {npc="rahi", npcAction="allfours", npcBodyState={naked=true}})
 		saynn("The night passes.")
@@ -370,6 +386,7 @@ func _react(_action: String, _args):
 		
 			var possible = []
 			possible.append("leggrind")
+			possible.append("pullrequest")
 		
 			if(GM.pc.hasReachablePenis()):
 				possible.append("blowjob")
