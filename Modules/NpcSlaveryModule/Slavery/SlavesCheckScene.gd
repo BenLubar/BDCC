@@ -24,6 +24,7 @@ func _run():
 		var expectingRewardOrPunishment := []
 		var readyForTraining := []
 		var readyToLevelUp := []
+		var anyWandererRestraints := false
 
 		for charID in slaves:
 			var character:DynamicCharacter = getCharacter(charID)
@@ -64,6 +65,8 @@ func _run():
 						readyForTraining.append(charID)
 				if(npcSlavery.isReadyToBeLeveledUp()):
 					readyToLevelUp.append(charID)
+				if(npcSlavery.allowWander && character.getInventory().hasRemovableRestraintsNoLockedSmartlocks()):
+					anyWandererRestraints = true
 
 			addButton(("(!) " if npcSlavery.hasRandomEventToTrigger() else "")+character.getName(), character.getSmallDescription(), "do_check", [character])
 
@@ -104,6 +107,11 @@ func _run():
 				readyToLevelUp[i] = "{" + readyToLevelUp[i] + ".name}"
 			saynn(Util.humanReadableList(readyToLevelUp) + " can be levelled up!")
 
+		if(!veryAngry.empty() || !uncomfortableAndShouldTalkTo.empty() || !expectingRewardOrPunishment.empty() || !readyForTraining.empty() || !readyToLevelUp.empty() || anyWandererRestraints):
+			addButtonAt(12, "HOUSEKEEPING", "Solve problems", "auto_housekeeping")
+		else:
+			addDisabledButtonAt(12, "HOUSEKEEPING", "No problems ATP")
+
 		saynn("Who do you want to check on?")
 
 func _react(_action: String, _args):
@@ -143,6 +151,61 @@ func _react(_action: String, _args):
 		var character:DynamicCharacter = _args[0]
 		runScene("SlaveTalkScene", [character.getID()])
 		endScene()
+		return
+
+	if(_action == "auto_housekeeping"):
+		var slaves = GM.main.getDynamicCharacterIDsFromPool(CharacterPool.Slaves)
+		for charID in slaves:
+			var character:DynamicCharacter = getCharacter(charID)
+			var npcSlavery:NpcSlave = character.getNpcSlavery()
+			if(npcSlavery == null):
+				continue
+				
+			if(npcSlavery.hasRandomEventToTrigger()):
+				runScene("SlaveTalkScene", [charID])
+				endScene()
+				return
+
+			if(npcSlavery.isBusyWithActivity()):
+				continue
+			elif(GM.main.IS.hasPawn(charID)):
+				continue
+
+			if(npcSlavery.isResistingSuperActively()):
+				runScene("SlaveTalkScene", [charID])
+				endScene()
+				return
+			if(npcSlavery.allowWander && character.getInventory().hasRemovableRestraintsNoLockedSmartlocks()):
+				var restraints:Array = character.getInventory().getEquppedRemovableRestraintsNoLockedSmartlocks()
+				for restraint in restraints:
+					var removed = character.getInventory().removeEquippedItem(restraint)
+					if(removed != null):
+						GM.pc.getInventory().addItem(removed)
+			if(npcSlavery.rewardBalance != 0):
+				for actionID in GlobalRegistry.getSlaveActionIDsOfType(SlaveActionBase.Punishment if npcSlavery.rewardBalance < 0 else SlaveActionBase.Reward):
+					var theAction:SlaveActionBase = GlobalRegistry.getSlaveAction(actionID)
+					if(theAction.rewardHint == npcSlavery.rewardBalance && !theAction.sceneID.empty()):
+						runScene("SlaveActionWrapperScene", [actionID, charID, {}])
+						return
+				runScene("SlaveTalkScene", [charID])
+				endScene()
+				return
+			if(npcSlavery.getDespair() > 0.6 || npcSlavery.getNeediness() >= 25.0):
+				runScene("SlaveTalkScene", [charID])
+				endScene()
+				return
+			if(npcSlavery.isReadyToBeLeveledUp()):
+				runScene("SlaveTalkScene", [charID])
+				endScene()
+				return
+			if(npcSlavery.getCurrentSpecializationLevel() < 15 && npcSlavery.getTiredEffect() < 0.5):
+				runScene("SlaveTalkScene", [charID])
+				endScene()
+				return
+			if(npcSlavery.canLearnNewSkillAndHasAvailable() && npcSlavery.getTiredEffect() < 0.5):
+				runScene("SlaveTalkScene", [charID])
+				endScene()
+				return
 		return
 
 	setState(_action)
